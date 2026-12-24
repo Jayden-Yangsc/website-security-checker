@@ -32,17 +32,22 @@ that lets a model choose which checks to run as tools is available at
   response actually sets cookies)
 - Overall score (0–100), A–F grade and remediation advice per check
 - Report UI showing the score, final URL, redirect chain and every check
-- 26 backend tests covering the scoring rules, scanner, TLS inspection
-  and SSRF guard
+- Optional MySQL scan history: completed scans are stored and listed in
+  the UI (click one to reopen its report); the scanner runs fine without
+  a database, and a database failure never fails a scan
+- 32 backend tests covering the scoring rules, scanner, TLS inspection,
+  SSRF guard and history layer (plus a MySQL integration test that runs
+  when TEST_DB_* is configured)
 
-MySQL scan-history persistence is on the roadmap below; the MySQL schema
-is already included.
+Scan history is opt-in: apply `server/database/schema.sql`, then uncomment
+the `DB_*` settings in `server/.env`.
 
 ## Tech stack
 
 - Frontend: React + Vite
 - Backend: Node.js + Express
-- Database: MySQL schema included (`server/database/schema.sql`)
+- Database: MySQL (optional, for scan history; schema in
+  `server/database/schema.sql`)
 - Tests: Node.js built-in test runner (`node --test`)
 
 ## Project structure
@@ -50,7 +55,8 @@ is already included.
 ```text
 client/   React frontend (Vite)
 server/   Express API
-  routes/     API routes (scan)
+  routes/     API routes (scan, history)
+  db/         MySQL scan-history layer
   utils/      SSRF guard, scanner, TLS inspection and scoring rules
   tests/      Unit tests (no network dependency)
   database/   MySQL schema
@@ -59,8 +65,8 @@ docs/     Project documentation (database design)
 
 ## Setup
 
-Prerequisites: Node.js 20+. MySQL is not required to run the current
-scanner; it will be used by the scan-history feature on the roadmap.
+Prerequisites: Node.js 20+. MySQL 8 is optional and only needed for scan
+history; without it the scanner and report UI work as-is.
 
 ```bash
 # 1. Backend
@@ -90,7 +96,16 @@ curl -X POST http://localhost:5000/api/scan \
 ```
 
 The response contains the submitted and final URLs, HTTP status, redirect
-chain, score, grade and the per-check results with remediation advice.
+chain, score, grade and the per-check results with remediation advice, plus
+`historyId`/`historySaved` when history is configured.
+
+```bash
+# Recent scans (503 when history is not configured)
+curl 'http://localhost:5000/api/history?limit=10'
+
+# One stored scan with its full result
+curl http://localhost:5000/api/history/42
+```
 
 ## Security design notes
 
@@ -115,6 +130,5 @@ from the start (`server/utils/ssrfGuard.js`):
 
 ## Roadmap
 
-1. Persist scans to MySQL and expose a scan-history API and UI
-2. Rate limiting and abuse controls
-3. PDF report export
+1. Rate limiting and abuse controls
+2. PDF report export

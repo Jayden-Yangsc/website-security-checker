@@ -5,7 +5,9 @@ MySQL 8, database `website_security_checker`. Schema lives in
 
 ## `scans`
 
-One row per completed scan, used for the scan-history view.
+One row per completed scan, written by `server/db/scanHistory.js` when
+`DB_HOST`/`DB_USER`/`DB_NAME` are configured and read back by
+`GET /api/history` and `GET /api/history/:id`.
 
 | Column      | Type               | Notes                                              |
 | ----------- | ------------------ | -------------------------------------------------- |
