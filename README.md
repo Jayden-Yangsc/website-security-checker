@@ -1,5 +1,7 @@
 # Website Security Checker
 
+[![CI](https://github.com/Jayden-Yangsc/website-security-checker/actions/workflows/ci.yml/badge.svg)](https://github.com/Jayden-Yangsc/website-security-checker/actions/workflows/ci.yml)
+
 A full-stack, defensive website security checker. Enter a URL and the server
 inspects the site's public security posture — HTTPS, redirects, security
 response headers and cookie flags — then returns a 0–100 score, a letter
@@ -70,7 +72,9 @@ npm run dev            # http://localhost:5173
 ```
 
 Run the backend tests with `cd server && npm test`, and build the frontend
-with `cd client && npm run build`.
+with `cd client && npm run build`. GitHub Actions CI runs the backend tests,
+builds the frontend and applies the MySQL schema twice on every push to
+`main` and on pull requests.
 
 ## API
 
@@ -105,4 +109,4 @@ from the start (`server/utils/ssrfGuard.js`):
 1. TLS certificate expiry check
 2. Persist scans to MySQL and expose a scan-history API and UI
 3. Rate limiting and abuse controls
-4. PDF report export and CI
+4. PDF report export
