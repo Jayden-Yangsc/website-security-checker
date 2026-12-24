@@ -91,8 +91,8 @@ export default function App() {
     <main className="app">
       <h1>Website Security Checker</h1>
       <p>
-        Check a site&apos;s HTTPS, redirect chain, security headers and cookie
-        flags. Only scan sites you own or are authorised to check.
+        Check a site&apos;s HTTPS, TLS certificate, redirect chain, security
+        headers and cookie flags. Only scan sites you own or are authorised to check.
       </p>
 
       <form onSubmit={handleSubmit} className="scan-form">

@@ -2,6 +2,7 @@
 
 const { assertPublicUrl } = require('./ssrfGuard');
 const { evaluateResponse } = require('./checks');
+const { fetchCertificate } = require('./tls');
 
 const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 8000;
@@ -19,7 +20,7 @@ const TIMEOUT_MS = 8000;
  * DNS-rebinding (TOCTOU) window remains. Pinning the validated IP is a
  * later hardening step; see README.
  */
-async function scanUrl(input, { fetchFn = fetch, lookup } = {}) {
+async function scanUrl(input, { fetchFn = fetch, lookup, fetchCertificateFn = fetchCertificate, now } = {}) {
   let current = input;
   const redirectChain = [];
 
@@ -44,10 +45,20 @@ async function scanUrl(input, { fetchFn = fetch, lookup } = {}) {
       const setCookies = typeof response.headers.getSetCookie === 'function'
         ? response.headers.getSetCookie()
         : [];
+      let certificate = null;
+      if (url.protocol === 'https:') {
+        try {
+          certificate = await fetchCertificateFn(url, { lookup });
+        } catch (err) {
+          certificate = { error: err.message };
+        }
+      }
       const { score, grade, checks } = evaluateResponse({
         finalUrl: url,
         headers,
         setCookies,
+        certificate,
+        now,
       });
       return {
         url: input,
@@ -57,6 +68,7 @@ async function scanUrl(input, { fetchFn = fetch, lookup } = {}) {
         score,
         grade,
         checks,
+        certificate: certificate && !certificate.error ? certificate : null,
       };
     }
 

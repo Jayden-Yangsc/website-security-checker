@@ -3,11 +3,12 @@
 [![CI](https://github.com/Jayden-Yangsc/website-security-checker/actions/workflows/ci.yml/badge.svg)](https://github.com/Jayden-Yangsc/website-security-checker/actions/workflows/ci.yml)
 
 A full-stack, defensive website security checker. Enter a URL and the server
-inspects the site's public security posture — HTTPS, redirects, security
-response headers and cookie flags — then returns a 0–100 score, a letter
+inspects the site's public security posture — HTTPS, TLS certificate,
+redirects, security response headers and cookie flags — then returns a 0–100 score, a letter
 grade and per-check remediation advice.
 
-> Defensive only: this tool reads public response headers. It does not
+> Defensive only: this tool reads public response headers and the TLS
+> certificate. It does not
 > perform vulnerability scanning, port scanning, login attempts or any
 > bypass. Only scan sites you own or are authorised to check.
 
@@ -20,6 +21,9 @@ that lets a model choose which checks to run as tools is available at
 - URL input with server-side validation and SSRF protection
 - Redirect chain recording, with every hop re-validated
 - HTTPS check
+- TLS certificate check: expiry date, days remaining, issuer and whether
+  the certificate validates for the hostname (expired, untrusted or
+  expiring-within-30-days certificates lose points)
 - Security headers: `Strict-Transport-Security` (HSTS),
   `Content-Security-Policy`, clickjacking protection
   (`X-Frame-Options` / CSP `frame-ancestors`), `X-Content-Type-Options`
@@ -28,10 +32,11 @@ that lets a model choose which checks to run as tools is available at
   response actually sets cookies)
 - Overall score (0–100), A–F grade and remediation advice per check
 - Report UI showing the score, final URL, redirect chain and every check
-- 19 backend tests covering the scoring rules, scanner and SSRF guard
+- 25 backend tests covering the scoring rules, scanner, TLS inspection
+  and SSRF guard
 
-TLS certificate expiry checking and MySQL scan-history persistence are on
-the roadmap below; the MySQL schema is already included.
+MySQL scan-history persistence is on the roadmap below; the MySQL schema
+is already included.
 
 ## Tech stack
 
@@ -46,7 +51,7 @@ the roadmap below; the MySQL schema is already included.
 client/   React frontend (Vite)
 server/   Express API
   routes/     API routes (scan)
-  utils/      SSRF guard, scanner and scoring rules
+  utils/      SSRF guard, scanner, TLS inspection and scoring rules
   tests/      Unit tests (no network dependency)
   database/   MySQL schema
 docs/     Project documentation (database design)
@@ -106,7 +111,6 @@ from the start (`server/utils/ssrfGuard.js`):
 
 ## Roadmap
 
-1. TLS certificate expiry check
-2. Persist scans to MySQL and expose a scan-history API and UI
-3. Rate limiting and abuse controls
-4. PDF report export
+1. Persist scans to MySQL and expose a scan-history API and UI
+2. Rate limiting and abuse controls
+3. PDF report export

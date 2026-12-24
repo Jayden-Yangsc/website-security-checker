@@ -9,8 +9,8 @@ const router = express.Router();
  *
  * Validates the URL (SSRF guard on the initial URL and every redirect hop),
  * fetches response headers defensively, and returns a score with per-check
- * results and remediation advice. TLS expiry and MySQL persistence are the
- * next roadmap steps; see README.
+ * results and remediation advice, including the TLS certificate check.
+ * MySQL persistence is the next roadmap step; see README.
  */
 router.post('/', async (req, res, next) => {
   try {
