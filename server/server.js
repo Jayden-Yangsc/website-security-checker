@@ -4,9 +4,21 @@ const cors = require('cors');
 const scanRouter = require('./routes/scan');
 const historyRouter = require('./routes/history');
 const { getDefaultHistory } = require('./db/scanHistory');
+const {
+  createRateLimiter,
+  createConcurrencyLimiter,
+  rateLimitConfig,
+} = require('./middleware/rateLimit');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Only trust X-Forwarded-For when a reverse proxy we control sets it;
+// otherwise clients could spoof their IP to dodge the rate limiter.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set('trust proxy', Number.isInteger(hops) && hops > 0 ? hops : process.env.TRUST_PROXY === 'true');
+}
 
 // Only allow the configured frontend origin (defaults to the Vite dev server).
 app.use(
@@ -20,8 +32,21 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', historyEnabled: getDefaultHistory().enabled });
 });
 
-app.use('/api/scan', scanRouter);
-app.use('/api/history', historyRouter);
+const limits = rateLimitConfig();
+app.use(
+  '/api/scan',
+  createRateLimiter({ windowMs: limits.windowMs, max: limits.scanMax }),
+  createConcurrencyLimiter({
+    perIp: limits.scanConcurrencyPerIp,
+    global: limits.scanConcurrencyGlobal,
+  }),
+  scanRouter,
+);
+app.use(
+  '/api/history',
+  createRateLimiter({ windowMs: limits.windowMs, max: limits.historyMax }),
+  historyRouter,
+);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found.' });

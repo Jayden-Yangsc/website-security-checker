@@ -32,10 +32,12 @@ that lets a model choose which checks to run as tools is available at
   response actually sets cookies)
 - Overall score (0–100), A–F grade and remediation advice per check
 - Report UI showing the score, final URL, redirect chain and every check
+- Per-IP rate limiting and concurrency caps on the scan/history APIs
+  (429 + `Retry-After`, configurable via `*_RATE_LIMIT_*` env vars)
 - Optional MySQL scan history: completed scans are stored and listed in
   the UI (click one to reopen its report); the scanner runs fine without
   a database, and a database failure never fails a scan
-- 32 backend tests covering the scoring rules, scanner, TLS inspection,
+- 36 backend tests covering the scoring rules, scanner, TLS inspection,
   SSRF guard and history layer (plus a MySQL integration test that runs
   when TEST_DB_* is configured)
 
@@ -57,6 +59,7 @@ client/   React frontend (Vite)
 server/   Express API
   routes/     API routes (scan, history)
   db/         MySQL scan-history layer
+  middleware/ Rate limiting and concurrency caps
   utils/      SSRF guard, scanner, TLS inspection and scoring rules
   tests/      Unit tests (no network dependency)
   database/   MySQL schema
@@ -123,12 +126,14 @@ from the start (`server/utils/ssrfGuard.js`):
 - The scanner's own HTTP request does not enforce TLS validation, so a
   site with an expired or self-signed certificate still gets a full report
   (with the TLS check failed) instead of a connection error.
+- Rate limiting is in-memory per instance (30 scans / 15 min / IP by
+  default, plus concurrency caps); a multi-instance deployment should move
+  counters to Redis or limit at the reverse proxy. `TRUST_PROXY` must only
+  be enabled behind a proxy you control.
 - Known limitation: DNS is re-resolved by the HTTP/TLS connection after
-  validation, so a
-  DNS-rebinding (TOCTOU) window remains. Pinning the validated IP and adding
-  per-user rate limiting are planned hardening steps.
+  validation, so a DNS-rebinding (TOCTOU) window remains; pinning the
+  validated IP is a planned hardening step.
 
 ## Roadmap
 
-1. Rate limiting and abuse controls
-2. PDF report export
+1. PDF report export
