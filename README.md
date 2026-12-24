@@ -32,7 +32,7 @@ that lets a model choose which checks to run as tools is available at
   response actually sets cookies)
 - Overall score (0–100), A–F grade and remediation advice per check
 - Report UI showing the score, final URL, redirect chain and every check
-- 25 backend tests covering the scoring rules, scanner, TLS inspection
+- 26 backend tests covering the scoring rules, scanner, TLS inspection
   and SSRF guard
 
 MySQL scan-history persistence is on the roadmap below; the MySQL schema
@@ -105,7 +105,11 @@ from the start (`server/utils/ssrfGuard.js`):
   both IPv4 and IPv6 (including IPv4-mapped IPv6 addresses).
 - Redirects are followed manually (max 5), every hop is re-validated, requests
   time out after 8s, and the response body is discarded unread.
-- Known limitation: DNS is re-resolved by `fetch` after validation, so a
+- The scanner's own HTTP request does not enforce TLS validation, so a
+  site with an expired or self-signed certificate still gets a full report
+  (with the TLS check failed) instead of a connection error.
+- Known limitation: DNS is re-resolved by the HTTP/TLS connection after
+  validation, so a
   DNS-rebinding (TOCTOU) window remains. Pinning the validated IP and adding
   per-user rate limiting are planned hardening steps.
 

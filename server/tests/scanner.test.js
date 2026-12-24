@@ -75,3 +75,25 @@ test('an expired certificate lowers the score instead of crashing the scan', asy
   assert.equal(tls.status, 'fail');
   assert.ok(result.score < 100);
 });
+
+test('default fetch reads status and headers without enforcing TLS validation', async () => {
+  const http = require('node:http');
+  const { insecureFetch } = require('../utils/scanner');
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, {
+      'x-content-type-options': 'nosniff',
+      'set-cookie': ['a=1; Secure; HttpOnly; SameSite=Lax', 'b=2; Secure; HttpOnly; SameSite=Lax'],
+    });
+    res.end('body that must be discarded');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = server.address();
+    const response = await insecureFetch(new URL(`http://127.0.0.1:${port}/`), { headers: {} });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.getSetCookie().length, 2);
+  } finally {
+    server.close();
+  }
+});
